@@ -337,7 +337,11 @@ func (s *AppServer) handleSearchFeeds(ctx context.Context, args SearchFeedsArgs)
 		}
 	}
 
-	jsonData, err := json.MarshalIndent(result, "", "  ")
+	summaries := make([]feedSummary, 0, len(result.Feeds))
+	for _, f := range result.Feeds {
+		summaries = append(summaries, summarizeFeed(f))
+	}
+	jsonData, err := json.Marshal(summaries)
 	if err != nil {
 		return &MCPToolResult{
 			Content: []MCPContent{{
@@ -353,6 +357,35 @@ func (s *AppServer) handleSearchFeeds(ctx context.Context, args SearchFeedsArgs)
 			Type: "text",
 			Text: string(jsonData),
 		}},
+	}
+}
+
+// feedSummary 是 search_feeds 返回的一条笔记。id、xsecToken、userId 是 get_feed_detail
+// 和 user_profile 的入参，其余字段用来判断值不值得点开。
+type feedSummary struct {
+	ID             string `json:"id"`
+	XsecToken      string `json:"xsecToken"`
+	Title          string `json:"title"`
+	Type           string `json:"type"`
+	Author         string `json:"author"`
+	UserID         string `json:"userId"`
+	LikedCount     string `json:"likedCount"`
+	CollectedCount string `json:"collectedCount"`
+	CommentCount   string `json:"commentCount"`
+}
+
+func summarizeFeed(f xiaohongshu.Feed) feedSummary {
+	n := f.NoteCard
+	return feedSummary{
+		ID:             f.ID,
+		XsecToken:      f.XsecToken,
+		Title:          n.DisplayTitle,
+		Type:           n.Type,
+		Author:         n.User.Nickname,
+		UserID:         n.User.UserID,
+		LikedCount:     n.InteractInfo.LikedCount,
+		CollectedCount: n.InteractInfo.CollectedCount,
+		CommentCount:   n.InteractInfo.CommentCount,
 	}
 }
 
